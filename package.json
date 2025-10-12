@@ -1,24 +1,24 @@
 {
-  "name": "zotero-plugin-template",
+  "name": "annotation-filter-for-zotero",
   "type": "module",
-  "version": "3.1.0",
-  "description": "Zotero Plugin Template",
+  "version": "1.0.0",
+  "description": "Annotation Filter for Zotero - Offering more advanced annotation filtering capabilities",
   "config": {
-    "addonName": "Zotero Plugin Template",
-    "addonID": "addontemplate@euclpts.com",
-    "addonRef": "addontemplate",
-    "addonInstance": "AddonTemplate",
-    "prefsPrefix": "extensions.zotero.addontemplate"
+    "addonName": "Annotation Filter for Zotero",
+    "addonID": "annotationfilter@iskyone.com",
+    "addonRef": "annotationfilter",
+    "addonInstance": "AnnotationFilter",
+    "prefsPrefix": "extensions.zotero.annotationfilter"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/windingwind/zotero-plugin-template.git"
+    "url": "git+https://github.com/HTYSky/Annotation-Filter-for-Zotero.git"
   },
-  "author": "windingwind",
+  "author": "HTYSky",
   "bugs": {
-    "url": "https://github.com/windingwind/zotero-plugin-template/issues"
+    "url": "https://github.com/HTYSky/Annotation-Filter-for-Zotero/issues"
   },
-  "homepage": "https://github.com/windingwind/zotero-plugin-template#readme",
+  "homepage": "https://github.com/HTYSky/Annotation-Filter-for-Zotero#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "zotero-plugin serve",

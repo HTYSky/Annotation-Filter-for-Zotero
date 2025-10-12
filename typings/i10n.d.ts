@@ -16,6 +16,7 @@ export type FluentMessageId =
   | 'pref-enable'
   | 'pref-help'
   | 'pref-input'
+  | 'pref-show-test-button'
   | 'pref-title'
   | 'prefs-table-detail'
   | 'prefs-table-title'
@@ -23,4 +24,6 @@ export type FluentMessageId =
   | 'startup-begin'
   | 'startup-finish'
   | 'tabpanel-lib-tab-label'
-  | 'tabpanel-reader-tab-label';
+  | 'tabpanel-reader-tab-label'
+  | 'test-button-clicked'
+  | 'test-button-tooltip';

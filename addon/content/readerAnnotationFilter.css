@@ -1,0 +1,34 @@
+/* Custom annotation filter button styles */
+.annotation-filter-test-button {
+    appearance: none;
+    flex-shrink: 0;
+    border-radius: 5px;
+    margin: 0;
+    background-color: transparent;
+    align-self: center;
+    border: 0;
+    display: block;
+    flex: 0 1;
+    padding: 3px 8px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fill-primary);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.annotation-filter-test-button:hover {
+    background-color: var(--fill-quinary);
+}
+
+.annotation-filter-test-button:active,
+.annotation-filter-test-button[selected] {
+    background-color: var(--fill-quarternary);
+}
+
+.annotation-filter-test-button:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+    border-radius: 5px;
+}

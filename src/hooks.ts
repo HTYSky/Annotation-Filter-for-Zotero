@@ -8,6 +8,7 @@ import {
 import { getString, initLocale } from "./utils/locale";
 import { registerPrefsScripts } from "./modules/preferenceScript";
 import { createZToolkit } from "./utils/ztoolkit";
+import { ReaderAnnotationFilterFactory } from "./modules/readerAnnotationFilter";
 
 async function onStartup() {
   await Promise.all([
@@ -31,6 +32,8 @@ async function onStartup() {
   UIExampleFactory.registerItemPaneCustomInfoRow();
 
   UIExampleFactory.registerItemPaneSection();
+
+  ReaderAnnotationFilterFactory.registerCustomFilterButton();
 
   UIExampleFactory.registerReaderItemPaneSection();
 
@@ -101,6 +104,7 @@ async function onMainWindowUnload(win: Window): Promise<void> {
 function onShutdown(): void {
   ztoolkit.unregisterAll();
   addon.data.dialog?.window?.close();
+  ReaderAnnotationFilterFactory.unregisterCustomFilterButton();
   // Remove addon object
   addon.data.alive = false;
   // @ts-expect-error - Plugin instance is not typed

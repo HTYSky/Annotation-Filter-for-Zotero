@@ -9,3 +9,5 @@ prefs-table-title = Title
 prefs-table-detail = Detail
 tabpanel-lib-tab-label = Lib Tab
 tabpanel-reader-tab-label = Reader Tab
+test-button-tooltip = Custom test filter button
+test-button-clicked = TEST button clicked!
