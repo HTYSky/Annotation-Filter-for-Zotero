@@ -5,6 +5,7 @@
 在Zotero重启且有已打开的PDF阅读器标签页时，插件的TEST按钮不会自动显示。只有关闭PDF后重新打开，按钮才会出现。
 
 ### 核心矛盾
+
 - **新打开PDF**：按钮正常显示 ✅
 - **重启时已打开PDF**：按钮不显示 ❌
 
@@ -44,6 +45,7 @@ Zotero.Notifier.registerObserver(callback, ["tab"]);
 ### 核心思路：主动轮询 + 被动监听
 
 采用**双轨制策略**：
+
 1. **主动检测**：启动时主动查找已存在的Reader标签页
 2. **被动监听**：注册Notifier监听新打开的标签页
 
@@ -51,7 +53,7 @@ Zotero.Notifier.registerObserver(callback, ["tab"]);
 static registerCustomFilterButton() {
     // 策略1：主动处理已存在的标签页
     ReaderAnnotationFilterFactory._processExistingReaderTabs();
-    
+
     // 策略2：监听未来的标签页事件
     ReaderAnnotationFilterFactory._monitorReaderTabs();
 }
@@ -69,7 +71,7 @@ static registerCustomFilterButton() {
 private static _processExistingReaderTabs() {
     // 立即检查（0ms）
     _checkAndProcessReaders();
-    
+
     // 延迟重试（500ms, 1500ms, 3000ms）
     const delays = [500, 1500, 3000];
     delays.forEach((delay, index) => {
@@ -82,6 +84,7 @@ private static _processExistingReaderTabs() {
 ```
 
 **设计原理**：
+
 - **0ms**：捕获已完全加载的Reader
 - **500ms**：捕获正在初始化的Reader
 - **1500ms**：捕获慢速加载的Reader
@@ -98,6 +101,7 @@ const tabs = Zotero.Reader.getAll();
 ```
 
 **问题分析**：
+
 - Zotero 7改变了Reader API结构
 - `Zotero.Reader`不是一个管理器对象
 - 需要通过标签页系统访问Reader
@@ -112,16 +116,16 @@ private static _checkAndProcessReaders() {
         ztoolkit.log(`⚠️ Zotero_Tabs不可用`);
         return;
     }
-    
+
     // 获取所有标签页
     const allTabs = zoteroTabs._tabs || [];
-    
+
     // 筛选Reader类型的标签页
     const readerTabs = allTabs.filter((tab: any) => {
-        return tab.type === 'reader' || 
+        return tab.type === 'reader' ||
                tab.tab?.dataset?.type === 'reader';
     });
-    
+
     // 为每个Reader启动观察器
     readerTabs.forEach((tab: any) => {
         const tabID = tab.id || tab.tab?.id;
@@ -143,7 +147,7 @@ private static _monitorReaderTabs() {
             if (type === "tab") {
                 const tabID = String(ids[0]);
                 const tabData = extraData[ids[0]];
-                
+
                 // 监听多种事件
                 if (event === "select" || event === "load") {
                     // 接受多种Reader状态
@@ -162,12 +166,13 @@ private static _monitorReaderTabs() {
             }
         }
     };
-    
+
     Zotero.Notifier.registerObserver(callback, ["tab"]);
 }
 ```
 
 **改进点**：
+
 - 同时监听`select`和`load`事件
 - 接受`reader`、`reader-loading`、`reader-unloaded`三种状态
 - 使用延迟启动避免过早访问未就绪的DOM
@@ -214,14 +219,14 @@ catch (error) {
 ```typescript
 // 检查API是否存在
 if (!Zotero.Reader) {
-    ztoolkit.log(`⚠️ Zotero.Reader不可用`);
-    return;
+  ztoolkit.log(`⚠️ Zotero.Reader不可用`);
+  return;
 }
 
 // 检查方法是否存在
-if (typeof Zotero.Reader.getAll !== 'function') {
-    ztoolkit.log(`⚠️ Zotero.Reader.getAll()不是函数`);
-    return;
+if (typeof Zotero.Reader.getAll !== "function") {
+  ztoolkit.log(`⚠️ Zotero.Reader.getAll()不是函数`);
+  return;
 }
 ```
 
@@ -343,10 +348,10 @@ catch (error) {
 
 | 场景                      | 预期结果        | 实际结果 |
 | ------------------------- | --------------- | -------- |
-| 新打开PDF                 | 按钮出现        | ✅ 通过   |
-| 重启Zotero（有已打开PDF） | 按钮自动出现    | ✅ 通过   |
-| 多个PDF同时打开           | 所有PDF都有按钮 | ✅ 通过   |
-| 关闭并重新打开PDF         | 按钮重新出现    | ✅ 通过   |
+| 新打开PDF                 | 按钮出现        | ✅ 通过  |
+| 重启Zotero（有已打开PDF） | 按钮自动出现    | ✅ 通过  |
+| 多个PDF同时打开           | 所有PDF都有按钮 | ✅ 通过  |
+| 关闭并重新打开PDF         | 按钮重新出现    | ✅ 通过  |
 
 ### 关键日志输出
 
@@ -368,6 +373,7 @@ catch (error) {
 ### 1. 时序问题诊断法
 
 当遇到"手动操作正常，自动操作失败"的问题时：
+
 1. 检查事件发生顺序
 2. 确认组件初始化时机
 3. 寻找"历史状态"访问方法
@@ -376,6 +382,7 @@ catch (error) {
 ### 2. API版本兼容性
 
 第三方插件开发中：
+
 - 不要假设API永远稳定
 - 使用前验证API存在性
 - 准备降级方案或替代API
@@ -411,286 +418,318 @@ catch (error) {
 
 ```typescript
 export class ReaderAnnotationFilterFactory {
-    private static _observerIntervals: Map<string, number> = new Map();
-    private static _observerStartTimes: Map<string, number> = new Map();
-    private static _notifierID: string | null = null;
-    private static _debugLogged = new Set<string>();
-    private static readonly _MAX_POLL_TIME = 20000;
+  private static _observerIntervals: Map<string, number> = new Map();
+  private static _observerStartTimes: Map<string, number> = new Map();
+  private static _notifierID: string | null = null;
+  private static _debugLogged = new Set<string>();
+  private static readonly _MAX_POLL_TIME = 20000;
 
-    /**
-     * 注册自定义过滤按钮（入口方法）
-     */
-    static registerCustomFilterButton() {
-        ztoolkit.log("Registering custom annotation filter button");
-        
-        // 策略1：主动处理已存在的标签页
-        ReaderAnnotationFilterFactory._processExistingReaderTabs();
-        
-        // 策略2：监听未来的标签页事件
-        ReaderAnnotationFilterFactory._monitorReaderTabs();
-        
-        ztoolkit.log("Custom annotation filter button registered");
-    }
+  /**
+   * 注册自定义过滤按钮（入口方法）
+   */
+  static registerCustomFilterButton() {
+    ztoolkit.log("Registering custom annotation filter button");
 
-    /**
-     * 处理已存在的Reader标签页
-     */
-    private static _processExistingReaderTabs() {
-        ztoolkit.log("Starting to process existing reader tabs (plugin may have started after readers loaded)");
-        
-        // 立即检查
+    // 策略1：主动处理已存在的标签页
+    ReaderAnnotationFilterFactory._processExistingReaderTabs();
+
+    // 策略2：监听未来的标签页事件
+    ReaderAnnotationFilterFactory._monitorReaderTabs();
+
+    ztoolkit.log("Custom annotation filter button registered");
+  }
+
+  /**
+   * 处理已存在的Reader标签页
+   */
+  private static _processExistingReaderTabs() {
+    ztoolkit.log(
+      "Starting to process existing reader tabs (plugin may have started after readers loaded)",
+    );
+
+    // 立即检查
+    ReaderAnnotationFilterFactory._checkAndProcessReaders();
+
+    // 延迟重试
+    const delays = [500, 1500, 3000];
+    delays.forEach((delay, index) => {
+      setTimeout(() => {
+        ztoolkit.log(
+          `Retry check ${index + 1}/${delays.length} for existing readers`,
+        );
         ReaderAnnotationFilterFactory._checkAndProcessReaders();
-        
-        // 延迟重试
-        const delays = [500, 1500, 3000];
-        delays.forEach((delay, index) => {
-            setTimeout(() => {
-                ztoolkit.log(`Retry check ${index + 1}/${delays.length} for existing readers`);
-                ReaderAnnotationFilterFactory._checkAndProcessReaders();
-            }, delay);
-        });
+      }, delay);
+    });
+  }
+
+  /**
+   * 检查并处理现有的Reader标签页
+   */
+  private static _checkAndProcessReaders() {
+    try {
+      // 使用Zotero_Tabs API获取标签页
+      const zoteroTabs = Zotero.getMainWindow()?.Zotero_Tabs;
+      if (!zoteroTabs) {
+        ztoolkit.log(`⚠️ Zotero_Tabs is not available yet`);
+        return;
+      }
+
+      // 获取所有标签页
+      const allTabs = zoteroTabs._tabs || [];
+      ztoolkit.log(`✓ Found ${allTabs.length} total tabs`);
+
+      // 筛选Reader类型的标签页
+      const readerTabs = allTabs.filter((tab: any) => {
+        return tab.type === "reader" || tab.tab?.dataset?.type === "reader";
+      });
+
+      ztoolkit.log(
+        `✓ Found ${readerTabs.length} reader tabs out of ${allTabs.length} total`,
+      );
+
+      if (readerTabs.length === 0) {
+        ztoolkit.log(`  No reader tabs found, skipping`);
+        return;
+      }
+
+      readerTabs.forEach((tab: any) => {
+        const tabID = tab.id || tab.tab?.id;
+        if (tabID) {
+          // 检查是否已经在观察
+          if (!ReaderAnnotationFilterFactory._observerIntervals.has(tabID)) {
+            ztoolkit.log(`  → Starting observer for existing tab: ${tabID}`);
+            ReaderAnnotationFilterFactory._setupReaderObserver(tabID);
+          } else {
+            ztoolkit.log(`  ⊙ Tab ${tabID} already being observed`);
+          }
+        } else {
+          ztoolkit.log(`  ⚠️ Tab has no ID:`, tab);
+        }
+      });
+    } catch (error) {
+      // 输出详细错误信息
+      ztoolkit.log(`❌ Error checking for existing readers:`);
+      ztoolkit.log(`  Error type: ${(error as any)?.constructor?.name}`);
+      ztoolkit.log(`  Error message: ${(error as any)?.message}`);
+      ztoolkit.log(`  Error stack: ${(error as any)?.stack}`);
+      ztoolkit.log(`  Full error:`, error);
+    }
+  }
+
+  /**
+   * 监听Reader标签页事件
+   */
+  private static _monitorReaderTabs() {
+    // 避免重复注册
+    if (ReaderAnnotationFilterFactory._notifierID) {
+      ztoolkit.log("Notifier already registered, skipping");
+      return;
     }
 
-    /**
-     * 检查并处理现有的Reader标签页
-     */
-    private static _checkAndProcessReaders() {
-        try {
-            // 使用Zotero_Tabs API获取标签页
-            const zoteroTabs = Zotero.getMainWindow()?.Zotero_Tabs;
-            if (!zoteroTabs) {
-                ztoolkit.log(`⚠️ Zotero_Tabs is not available yet`);
-                return;
-            }
+    // 监听标签页事件
+    const callback = {
+      notify: async (
+        event: string,
+        type: string,
+        ids: number[] | string[],
+        extraData: { [key: string]: any },
+      ) => {
+        if (type === "tab") {
+          const tabID = String(ids[0]);
+          const tabData = extraData[ids[0]];
 
-            // 获取所有标签页
-            const allTabs = zoteroTabs._tabs || [];
-            ztoolkit.log(`✓ Found ${allTabs.length} total tabs`);
+          // 处理select和load事件
+          if (event === "select" || event === "load") {
+            // 接受多种Reader状态
+            if (
+              tabData &&
+              (tabData.type === "reader" ||
+                tabData.type === "reader-loading" ||
+                tabData.type === "reader-unloaded")
+            ) {
+              ztoolkit.log(
+                `[${tabID}] Tab event '${event}' with type '${tabData.type}'`,
+              );
 
-            // 筛选Reader类型的标签页
-            const readerTabs = allTabs.filter((tab: any) => {
-                return tab.type === 'reader' || tab.tab?.dataset?.type === 'reader';
-            });
+              // 根据状态调整延迟
+              const delay = tabData.type === "reader" ? 100 : 500;
 
-            ztoolkit.log(`✓ Found ${readerTabs.length} reader tabs out of ${allTabs.length} total`);
-
-            if (readerTabs.length === 0) {
-                ztoolkit.log(`  No reader tabs found, skipping`);
-                return;
-            }
-
-            readerTabs.forEach((tab: any) => {
-                const tabID = tab.id || tab.tab?.id;
-                if (tabID) {
-                    // 检查是否已经在观察
-                    if (!ReaderAnnotationFilterFactory._observerIntervals.has(tabID)) {
-                        ztoolkit.log(`  → Starting observer for existing tab: ${tabID}`);
-                        ReaderAnnotationFilterFactory._setupReaderObserver(tabID);
-                    } else {
-                        ztoolkit.log(`  ⊙ Tab ${tabID} already being observed`);
-                    }
-                } else {
-                    ztoolkit.log(`  ⚠️ Tab has no ID:`, tab);
+              setTimeout(() => {
+                // 避免重复观察
+                if (
+                  !ReaderAnnotationFilterFactory._observerIntervals.has(tabID)
+                ) {
+                  ReaderAnnotationFilterFactory._setupReaderObserver(tabID);
                 }
-            });
-        } catch (error) {
-            // 输出详细错误信息
-            ztoolkit.log(`❌ Error checking for existing readers:`);
-            ztoolkit.log(`  Error type: ${(error as any)?.constructor?.name}`);
-            ztoolkit.log(`  Error message: ${(error as any)?.message}`);
-            ztoolkit.log(`  Error stack: ${(error as any)?.stack}`);
-            ztoolkit.log(`  Full error:`, error);
+              }, delay);
+            }
+          } else if (event === "close") {
+            // 清理关闭的标签页
+            ReaderAnnotationFilterFactory._cleanupObserver(tabID);
+          }
         }
-    }
+      },
+    };
 
-    /**
-     * 监听Reader标签页事件
-     */
-    private static _monitorReaderTabs() {
-        // 避免重复注册
-        if (ReaderAnnotationFilterFactory._notifierID) {
-            ztoolkit.log("Notifier already registered, skipping");
-            return;
+    const notifierID = Zotero.Notifier.registerObserver(callback, ["tab"]);
+    ReaderAnnotationFilterFactory._notifierID = notifierID;
+    ztoolkit.log(`Notifier registered with ID: ${notifierID}`);
+  }
+
+  /**
+   * 为特定Reader设置观察器
+   */
+  private static _setupReaderObserver(tabID: string) {
+    // 记录开始时间
+    ReaderAnnotationFilterFactory._observerStartTimes.set(tabID, Date.now());
+
+    ztoolkit.log(`⏳ [${tabID}] Setting up reader observer`);
+
+    // 轮询检查iframe
+    const intervalId = setInterval(() => {
+      const startTime =
+        ReaderAnnotationFilterFactory._observerStartTimes.get(tabID);
+      const elapsed = startTime ? Date.now() - startTime : 0;
+
+      // 超时检查
+      if (elapsed > ReaderAnnotationFilterFactory._MAX_POLL_TIME) {
+        ztoolkit.log(
+          `⏱️ [${tabID}] Observer timeout after ${elapsed}ms, stopping`,
+        );
+        ReaderAnnotationFilterFactory._cleanupObserver(tabID);
+        return;
+      }
+
+      try {
+        // 获取Reader实例
+        const reader = Zotero.Reader.getByTabID(tabID);
+        if (!reader) {
+          return;
         }
 
-        // 监听标签页事件
-        const callback = {
-            notify: async (
-                event: string,
-                type: string,
-                ids: number[] | string[],
-                extraData: { [key: string]: any },
-            ) => {
-                if (type === "tab") {
-                    const tabID = String(ids[0]);
-                    const tabData = extraData[ids[0]];
+        // 获取iframe
+        const iframe = reader._iframeWindow?.document;
+        if (!iframe) {
+          return;
+        }
 
-                    // 处理select和load事件
-                    if (event === "select" || event === "load") {
-                        // 接受多种Reader状态
-                        if (tabData && (
-                            tabData.type === "reader" ||
-                            tabData.type === "reader-loading" ||
-                            tabData.type === "reader-unloaded"
-                        )) {
-                            ztoolkit.log(`[${tabID}] Tab event '${event}' with type '${tabData.type}'`);
+        // 查找#selector元素
+        const selectorElement = iframe.querySelector("#selector");
+        if (!selectorElement) {
+          return;
+        }
 
-                            // 根据状态调整延迟
-                            const delay = tabData.type === "reader" ? 100 : 500;
+        // 检查按钮是否已存在
+        const existingButton = selectorElement.querySelector(
+          ".custom-test-button",
+        );
+        if (existingButton) {
+          ztoolkit.log(
+            `✅ [${tabID}] Button already exists, stopping observer (${elapsed}ms)`,
+          );
+          ReaderAnnotationFilterFactory._cleanupObserver(tabID);
+          return;
+        }
 
-                            setTimeout(() => {
-                                // 避免重复观察
-                                if (!ReaderAnnotationFilterFactory._observerIntervals.has(tabID)) {
-                                    ReaderAnnotationFilterFactory._setupReaderObserver(tabID);
-                                }
-                            }, delay);
-                        }
-                    } else if (event === "close") {
-                        // 清理关闭的标签页
-                        ReaderAnnotationFilterFactory._cleanupObserver(tabID);
-                    }
-                }
+        // 注入按钮
+        ReaderAnnotationFilterFactory._injectCustomButton(
+          selectorElement,
+          tabID,
+        );
+
+        ztoolkit.log(
+          `🎉 [${tabID}] Successfully injected button after ${elapsed}ms`,
+        );
+
+        // 清理观察器
+        ReaderAnnotationFilterFactory._cleanupObserver(tabID);
+      } catch (error) {
+        // 静默处理错误（避免日志污染）
+      }
+    }, 500); // 每500ms检查一次
+
+    // 保存interval ID
+    ReaderAnnotationFilterFactory._observerIntervals.set(tabID, intervalId);
+  }
+
+  /**
+   * 注入自定义按钮
+   */
+  private static _injectCustomButton(container: Element, tabID: string) {
+    // 创建按钮元素
+    const button = ztoolkit.UI.createElement(
+      container.ownerDocument,
+      "button",
+      {
+        namespace: "html",
+        classList: ["custom-test-button"],
+        styles: {
+          marginLeft: "8px",
+          padding: "4px 12px",
+          fontSize: "13px",
+          cursor: "pointer",
+        },
+        properties: {
+          textContent: "TEST",
+        },
+        listeners: [
+          {
+            type: "click",
+            listener: () => {
+              new ztoolkit.ProgressWindow("Annotation Filter")
+                .createLine({ text: "TEST button clicked!", type: "success" })
+                .show();
             },
-        };
+          },
+        ],
+      },
+    );
 
-        const notifierID = Zotero.Notifier.registerObserver(callback, ["tab"]);
-        ReaderAnnotationFilterFactory._notifierID = notifierID;
-        ztoolkit.log(`Notifier registered with ID: ${notifierID}`);
+    // 插入到第一个子元素之前
+    container.insertBefore(button, container.firstChild);
+  }
+
+  /**
+   * 清理观察器
+   */
+  private static _cleanupObserver(tabID: string) {
+    const intervalId =
+      ReaderAnnotationFilterFactory._observerIntervals.get(tabID);
+    if (intervalId) {
+      clearInterval(intervalId);
+      ReaderAnnotationFilterFactory._observerIntervals.delete(tabID);
+      ReaderAnnotationFilterFactory._observerStartTimes.delete(tabID);
+      ztoolkit.log(`🧹 [${tabID}] Observer cleaned up`);
+    }
+  }
+
+  /**
+   * 卸载所有观察器
+   */
+  static unregisterCustomFilterButton() {
+    ztoolkit.log("Unregistering custom annotation filter button");
+
+    // 清理所有观察器
+    ReaderAnnotationFilterFactory._observerIntervals.forEach(
+      (intervalId, tabID) => {
+        clearInterval(intervalId);
+        ztoolkit.log(`Cleared interval for tab ${tabID}`);
+      },
+    );
+
+    ReaderAnnotationFilterFactory._observerIntervals.clear();
+    ReaderAnnotationFilterFactory._observerStartTimes.clear();
+
+    // 取消注册Notifier
+    if (ReaderAnnotationFilterFactory._notifierID) {
+      Zotero.Notifier.unregisterObserver(
+        ReaderAnnotationFilterFactory._notifierID,
+      );
+      ReaderAnnotationFilterFactory._notifierID = null;
     }
 
-    /**
-     * 为特定Reader设置观察器
-     */
-    private static _setupReaderObserver(tabID: string) {
-        // 记录开始时间
-        ReaderAnnotationFilterFactory._observerStartTimes.set(tabID, Date.now());
-        
-        ztoolkit.log(`⏳ [${tabID}] Setting up reader observer`);
-
-        // 轮询检查iframe
-        const intervalId = setInterval(() => {
-            const startTime = ReaderAnnotationFilterFactory._observerStartTimes.get(tabID);
-            const elapsed = startTime ? Date.now() - startTime : 0;
-
-            // 超时检查
-            if (elapsed > ReaderAnnotationFilterFactory._MAX_POLL_TIME) {
-                ztoolkit.log(`⏱️ [${tabID}] Observer timeout after ${elapsed}ms, stopping`);
-                ReaderAnnotationFilterFactory._cleanupObserver(tabID);
-                return;
-            }
-
-            try {
-                // 获取Reader实例
-                const reader = Zotero.Reader.getByTabID(tabID);
-                if (!reader) {
-                    return;
-                }
-
-                // 获取iframe
-                const iframe = reader._iframeWindow?.document;
-                if (!iframe) {
-                    return;
-                }
-
-                // 查找#selector元素
-                const selectorElement = iframe.querySelector("#selector");
-                if (!selectorElement) {
-                    return;
-                }
-
-                // 检查按钮是否已存在
-                const existingButton = selectorElement.querySelector(".custom-test-button");
-                if (existingButton) {
-                    ztoolkit.log(`✅ [${tabID}] Button already exists, stopping observer (${elapsed}ms)`);
-                    ReaderAnnotationFilterFactory._cleanupObserver(tabID);
-                    return;
-                }
-
-                // 注入按钮
-                ReaderAnnotationFilterFactory._injectCustomButton(selectorElement, tabID);
-                
-                ztoolkit.log(`🎉 [${tabID}] Successfully injected button after ${elapsed}ms`);
-                
-                // 清理观察器
-                ReaderAnnotationFilterFactory._cleanupObserver(tabID);
-            } catch (error) {
-                // 静默处理错误（避免日志污染）
-            }
-        }, 500); // 每500ms检查一次
-
-        // 保存interval ID
-        ReaderAnnotationFilterFactory._observerIntervals.set(tabID, intervalId);
-    }
-
-    /**
-     * 注入自定义按钮
-     */
-    private static _injectCustomButton(container: Element, tabID: string) {
-        // 创建按钮元素
-        const button = ztoolkit.UI.createElement(container.ownerDocument, "button", {
-            namespace: "html",
-            classList: ["custom-test-button"],
-            styles: {
-                marginLeft: "8px",
-                padding: "4px 12px",
-                fontSize: "13px",
-                cursor: "pointer",
-            },
-            properties: {
-                textContent: "TEST",
-            },
-            listeners: [
-                {
-                    type: "click",
-                    listener: () => {
-                        new ztoolkit.ProgressWindow("Annotation Filter")
-                            .createLine({ text: "TEST button clicked!", type: "success" })
-                            .show();
-                    },
-                },
-            ],
-        });
-
-        // 插入到第一个子元素之前
-        container.insertBefore(button, container.firstChild);
-    }
-
-    /**
-     * 清理观察器
-     */
-    private static _cleanupObserver(tabID: string) {
-        const intervalId = ReaderAnnotationFilterFactory._observerIntervals.get(tabID);
-        if (intervalId) {
-            clearInterval(intervalId);
-            ReaderAnnotationFilterFactory._observerIntervals.delete(tabID);
-            ReaderAnnotationFilterFactory._observerStartTimes.delete(tabID);
-            ztoolkit.log(`🧹 [${tabID}] Observer cleaned up`);
-        }
-    }
-
-    /**
-     * 卸载所有观察器
-     */
-    static unregisterCustomFilterButton() {
-        ztoolkit.log("Unregistering custom annotation filter button");
-        
-        // 清理所有观察器
-        ReaderAnnotationFilterFactory._observerIntervals.forEach((intervalId, tabID) => {
-            clearInterval(intervalId);
-            ztoolkit.log(`Cleared interval for tab ${tabID}`);
-        });
-        
-        ReaderAnnotationFilterFactory._observerIntervals.clear();
-        ReaderAnnotationFilterFactory._observerStartTimes.clear();
-        
-        // 取消注册Notifier
-        if (ReaderAnnotationFilterFactory._notifierID) {
-            Zotero.Notifier.unregisterObserver(ReaderAnnotationFilterFactory._notifierID);
-            ReaderAnnotationFilterFactory._notifierID = null;
-        }
-        
-        ztoolkit.log("Custom annotation filter button unregistered");
-    }
+    ztoolkit.log("Custom annotation filter button unregistered");
+  }
 }
 ```
 
@@ -699,6 +738,7 @@ export class ReaderAnnotationFilterFactory {
 ## 更新日志
 
 ### v1.0 (2025-10-12)
+
 - 初始版本
 - 实现主动检测已存在的Reader标签页
 - 实现多次重试机制

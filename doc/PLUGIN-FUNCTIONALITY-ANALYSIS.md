@@ -14,13 +14,15 @@
 ## 插件概览
 
 ### 基本信息
+
 - **插件名称**: Annotation Filter for Zotero
 - **插件ID**: `annotationfilter@htysky.com`
-- **目标版本**: Zotero 6.999 - 8.*
+- **目标版本**: Zotero 6.999 - 8.\*
 - **类型**: Bootstrap插件（支持热加载/卸载）
 - **主要功能**: 在PDF阅读器的注释侧边栏中添加自定义筛选按钮
 
 ### 架构类型
+
 ```
 Bootstrap插件架构
 ├── 无需重启即可安装/卸载
@@ -41,6 +43,7 @@ Zotero → 解压XPI → 读取manifest.json → 注册插件
 ```
 
 **manifest.json 关键配置**:
+
 ```json
 {
   "manifest_version": 2,
@@ -67,6 +70,7 @@ startup(data, reason)  // 插件启动
 ```
 
 **bootstrap.js 做了什么**:
+
 1. 注册Chrome URI: `chrome://annotationfilter/content/`
 2. 加载主脚本: `content/scripts/annotationfilter.js` (编译后的产物)
 3. 创建全局上下文: `ctx._globalThis`
@@ -89,6 +93,7 @@ Zotero.AnnotationFilter = addon;
 ```
 
 **Addon类初始化数据**:
+
 ```typescript
 {
   alive: true,              // 插件存活状态
@@ -107,9 +112,9 @@ Zotero.AnnotationFilter = addon;
 
 ```typescript
 await Promise.all([
-  Zotero.initializationPromise,  // Zotero核心初始化
-  Zotero.unlockPromise,          // 数据库解锁
-  Zotero.uiReadyPromise,         // UI渲染完成
+  Zotero.initializationPromise, // Zotero核心初始化
+  Zotero.unlockPromise, // 数据库解锁
+  Zotero.uiReadyPromise, // UI渲染完成
 ]);
 ```
 
@@ -149,39 +154,37 @@ await Promise.all([
 
 ```typescript
 // 为每个主窗口执行
-Zotero.getMainWindows().forEach(win => {
-  
+Zotero.getMainWindows().forEach((win) => {
   // 1. 创建窗口专用的ztoolkit实例
   addon.data.ztoolkit = createZToolkit();
-  
+
   // 2. 加载FTL语言文件
-  win.MozXULElement.insertFTLIfNeeded('annotationfilter-mainWindow.ftl');
-  
+  win.MozXULElement.insertFTLIfNeeded("annotationfilter-mainWindow.ftl");
+
   // 3. 显示启动进度窗口
-  ProgressWindow
-    .createLine({ text: "插件加载中", progress: 0 })
-    .show();
-  
+  ProgressWindow.createLine({ text: "插件加载中", progress: 0 }).show();
+
   // 4. 注册窗口级UI组件
-  UIExampleFactory.registerStyleSheet(win);           // 注入CSS
-  UIExampleFactory.registerRightClickMenuItem();      // 右键菜单项
-  UIExampleFactory.registerRightClickMenuPopup(win);  // 右键弹出菜单
+  UIExampleFactory.registerStyleSheet(win); // 注入CSS
+  UIExampleFactory.registerRightClickMenuItem(); // 右键菜单项
+  UIExampleFactory.registerRightClickMenuPopup(win); // 右键弹出菜单
   UIExampleFactory.registerWindowMenuWithSeparator(); // 窗口菜单
-  
+
   // 5. 注册命令示例
   PromptExampleFactory.registerNormalCommandExample();
   PromptExampleFactory.registerAnonymousCommandExample(win);
   PromptExampleFactory.registerConditionalCommandExample();
-  
+
   // 6. 更新进度: 100%
   ProgressWindow.changeLine({ progress: 100, text: "插件已就绪" });
-  
+
   // 7. 5秒后自动关闭进度窗口
   ProgressWindow.startCloseTimer(5000);
 });
 ```
 
 **可见效果**:
+
 ```
 Zotero右下角弹出通知:
 ┌─────────────────────────────┐
@@ -199,6 +202,7 @@ Zotero右下角弹出通知:
 ### 🎯 核心功能 1: PDF阅读器注释筛选按钮
 
 **触发场景**:
+
 - 用户打开任何PDF文件
 - 用户重启Zotero（已打开PDF标签页）
 
@@ -214,6 +218,7 @@ _processExistingReaderTabs()  // 处理已存在的标签页
 ```
 
 **执行策略**: 多次重试机制
+
 ```
 T+0ms    : 立即检查  (捕获已完全加载的Reader)
 T+500ms  : 重试1     (捕获正在初始化的Reader)
@@ -222,19 +227,19 @@ T+3000ms : 重试3     (最后兜底检查)
 ```
 
 **API调用**:
+
 ```typescript
 // 使用Zotero_Tabs内部API
 const zoteroTabs = Zotero.getMainWindow()?.Zotero_Tabs;
 const allTabs = zoteroTabs._tabs || [];
 
 // 筛选Reader类型标签页
-const readerTabs = allTabs.filter(tab => 
-  tab.type === 'reader' || 
-  tab.tab?.dataset?.type === 'reader'
+const readerTabs = allTabs.filter(
+  (tab) => tab.type === "reader" || tab.tab?.dataset?.type === "reader",
 );
 
 // 为每个Reader启动观察器
-readerTabs.forEach(tab => {
+readerTabs.forEach((tab) => {
   _setupReaderObserver(tab.id);
 });
 ```
@@ -242,10 +247,11 @@ readerTabs.forEach(tab => {
 **Step 2: 监听新打开的Reader标签页**
 
 ```typescript
-_monitorReaderTabs()  // 注册Notifier监听器
+_monitorReaderTabs(); // 注册Notifier监听器
 ```
 
 **监听事件类型**:
+
 ```typescript
 Zotero.Notifier.registerObserver({
   notify: (event, type, ids, extraData) => {
@@ -253,7 +259,7 @@ Zotero.Notifier.registerObserver({
       switch(event) {
         case "select":  // 用户选中标签页
         case "load":    // 标签页加载完成
-          if (tabData.type === "reader" || 
+          if (tabData.type === "reader" ||
               tabData.type === "reader-loading" ||
               tabData.type === "reader-unloaded") {
             // 延迟启动观察器
@@ -262,7 +268,7 @@ Zotero.Notifier.registerObserver({
             }, 100-500ms);
           }
           break;
-        
+
         case "close":   // 标签页关闭
           _cleanupObserver(tabID);  // 清理资源
           break;
@@ -275,38 +281,38 @@ Zotero.Notifier.registerObserver({
 **Step 3: 轮询检测注释侧边栏**
 
 ```typescript
-_setupReaderObserver(tabID)  // 为特定Reader设置观察器
+_setupReaderObserver(tabID); // 为特定Reader设置观察器
 ```
 
 **轮询逻辑** (每500ms一次):
+
 ```typescript
 setInterval(() => {
   // 1. 获取Reader实例
   const reader = Zotero.Reader.getByTabID(tabID);
   if (!reader) return; // 等待Reader对象创建
-  
+
   // 2. 获取Reader的iframe窗口
   const iframeWindow = reader._iframeWindow;
   if (!iframeWindow) return; // 等待iframe加载
-  
+
   // 3. 获取iframe文档
   const doc = iframeWindow.document;
   if (!doc) return; // 等待文档就绪
-  
+
   // 4. 查找注释筛选容器 #selector
   const filterContainer = doc.querySelector("#selector");
   if (!filterContainer) return; // 等待筛选区域渲染
-  
+
   // 5. 检查按钮是否已存在
   if (filterContainer.querySelector(".annotation-filter-test-button")) {
     clearInterval(intervalId); // 已存在,停止轮询
     return;
   }
-  
+
   // 6. 注入按钮!
   _injectButton(doc, filterContainer, reader);
   clearInterval(intervalId); // 成功注入,停止轮询
-  
 }, 500);
 ```
 
@@ -315,23 +321,26 @@ setInterval(() => {
 **Step 4: 注入TEST按钮**
 
 ```typescript
-_injectButton(doc, filterContainer, reader)
+_injectButton(doc, filterContainer, reader);
 ```
 
 **注入流程**:
 
 1. **检查首选项**:
+
 ```typescript
 const showButton = getPref("showTestButton");
 if (!showButton) return; // 用户在设置中禁用了按钮
 ```
 
 2. **注入CSS样式**:
+
 ```typescript
-_injectStyles(doc);  // 仅首次注入
+_injectStyles(doc); // 仅首次注入
 ```
 
 CSS样式定义:
+
 ```css
 .annotation-filter-test-button {
   appearance: none;
@@ -361,6 +370,7 @@ CSS样式定义:
 ```
 
 3. **创建按钮元素**:
+
 ```typescript
 const testButton = doc.createElement("button");
 testButton.className = "annotation-filter-test-button";
@@ -369,6 +379,7 @@ testButton.title = "自定义测试筛选按钮";
 ```
 
 4. **绑定点击事件**:
+
 ```typescript
 testButton.addEventListener("click", () => {
   // 显示成功通知
@@ -379,19 +390,21 @@ testButton.addEventListener("click", () => {
       progress: 100,
     })
     .show();
-  
+
   // 日志记录
   ztoolkit.log("TEST filter button clicked in reader:", reader.itemID);
 });
 ```
 
 5. **插入到DOM**:
+
 ```typescript
 // 插入到筛选容器最前面
 filterContainer.insertBefore(testButton, filterContainer.firstChild);
 ```
 
 **最终UI效果**:
+
 ```
 PDF阅读器注释侧边栏顶部:
 ┌─────────────────────────────────┐
@@ -409,8 +422,10 @@ PDF阅读器注释侧边栏顶部:
 **用户操作**: 点击TEST按钮
 
 **系统响应**:
+
 1. 触发点击事件处理器
 2. 在Zotero右下角显示通知:
+
 ```
 ┌─────────────────────────────────┐
 │ Annotation Filter for Zotero    │
@@ -418,10 +433,12 @@ PDF阅读器注释侧边栏顶部:
 │ ✓ TEST 按钮已点击！              │
 └─────────────────────────────────┘
 ```
+
 3. 在调试输出日志记录点击信息
 4. 5秒后通知自动消失
 
-**当前状态**: 
+**当前状态**:
+
 - ✅ 按钮成功注入
 - ⚠️ 实际筛选功能尚未实现（这是模板示例）
 - 💡 开发者可在此基础上实现真实的注释筛选逻辑
@@ -433,10 +450,11 @@ PDF阅读器注释侧边栏顶部:
 **访问路径**: `编辑` → `首选项` → `高级` → `Annotation Filter for Zotero`
 
 **配置文件**: `addon/prefs.js`
+
 ```javascript
-pref("enable", true);              // 启用插件
-pref("input", "This is input");    // 示例输入
-pref("showTestButton", true);      // 显示TEST按钮
+pref("enable", true); // 启用插件
+pref("input", "This is input"); // 示例输入
+pref("showTestButton", true); // 显示TEST按钮
 ```
 
 **UI界面**: `addon/content/preferences.xhtml`
@@ -462,6 +480,7 @@ pref("showTestButton", true);      // 显示TEST按钮
 ```
 
 **功能说明**:
+
 - **开启**: 总开关（示例，当前未关联实际功能）
 - **显示TEST按钮**: 控制是否在Reader中注入TEST按钮
 - **输入**: 示例文本框（可作为用户配置扩展点）
@@ -474,8 +493,9 @@ pref("showTestButton", true);      // 显示TEST按钮
 **位置**: 主窗口文献列表
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerExtraColumn()
+UIExampleFactory.registerExtraColumn();
 ```
 
 **效果**: 在文献列表中添加一个新列
@@ -501,9 +521,10 @@ UIExampleFactory.registerExtraColumn()
 **位置**: 右侧条目详情面板
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerItemPaneSection()
-UIExampleFactory.registerItemPaneCustomInfoRow()
+UIExampleFactory.registerItemPaneSection();
+UIExampleFactory.registerItemPaneCustomInfoRow();
 ```
 
 **效果**: 在条目信息中添加新区块
@@ -531,14 +552,15 @@ UIExampleFactory.registerItemPaneCustomInfoRow()
 ### ⌨️ 功能 5: 快捷键
 
 **注册代码**:
+
 ```typescript
-KeyExampleFactory.registerShortcuts()
+KeyExampleFactory.registerShortcuts();
 ```
 
 **可用快捷键**:
-| 快捷键      | 功能 | 说明                                             |
+| 快捷键 | 功能 | 说明 |
 | ----------- | ---- | ------------------------------------------------ |
-| `Shift + L` | 放大 | 示例快捷键（调用exampleShortcutLargerCallback）  |
+| `Shift + L` | 放大 | 示例快捷键（调用exampleShortcutLargerCallback） |
 | `Shift + S` | 缩小 | 示例快捷键（调用exampleShortcutSmallerCallback） |
 
 **提示**: 插件启动时会显示通知 "Example Shortcuts: Alt+L/S/C"
@@ -548,9 +570,10 @@ KeyExampleFactory.registerShortcuts()
 ### 🖱️ 功能 6: 右键菜单
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerRightClickMenuItem()
-UIExampleFactory.registerRightClickMenuPopup(win)
+UIExampleFactory.registerRightClickMenuItem();
+UIExampleFactory.registerRightClickMenuPopup(win);
 ```
 
 **效果**: 在文献列表右键菜单中添加项目
@@ -572,8 +595,9 @@ UIExampleFactory.registerRightClickMenuPopup(win)
 ### 📋 功能 7: 窗口顶部菜单
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerWindowMenuWithSeparator()
+UIExampleFactory.registerWindowMenuWithSeparator();
 ```
 
 **效果**: 在窗口菜单栏添加菜单项
@@ -595,13 +619,15 @@ UIExampleFactory.registerWindowMenuWithSeparator()
 ### 📊 功能 8: 阅读器侧边栏区块
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerReaderItemPaneSection()
+UIExampleFactory.registerReaderItemPaneSection();
 ```
 
 **位置**: PDF阅读器右侧条目信息面板
 
 **效果**:
+
 ```
 阅读器侧边栏:
 ┌─────────────────────────────────┐
@@ -621,22 +647,25 @@ UIExampleFactory.registerReaderItemPaneSection()
 ### 🔔 功能 9: 事件通知系统
 
 **注册代码**:
+
 ```typescript
-BasicExampleFactory.registerNotifier()
+BasicExampleFactory.registerNotifier();
 ```
 
 **监听的事件**:
+
 ```typescript
 Zotero.Notifier.registerObserver(callback, [
-  "tab",   // 标签页事件: 打开/关闭/切换
-  "item",  // 条目事件: 添加/修改/删除
-  "file"   // 文件事件: 附件操作
+  "tab", // 标签页事件: 打开/关闭/切换
+  "item", // 条目事件: 添加/修改/删除
+  "file", // 文件事件: 附件操作
 ]);
 ```
 
 **触发回调**:
+
 ```typescript
-hooks.onNotify(event, type, ids, extraData)
+hooks.onNotify(event, type, ids, extraData);
 ```
 
 **示例行为**: 当选中Reader标签页时，显示通知 "Open Tab Detected!"
@@ -646,13 +675,15 @@ hooks.onNotify(event, type, ids, extraData)
 ### 🎨 功能 10: 全局样式注入
 
 **注册代码**:
+
 ```typescript
-UIExampleFactory.registerStyleSheet(win)
+UIExampleFactory.registerStyleSheet(win);
 ```
 
 **作用**: 注入插件的CSS样式文件到主窗口
 
-**文件位置**: 
+**文件位置**:
+
 - `addon/content/zoteroPane.css` (主界面样式)
 - `addon/content/readerAnnotationFilter.css` (阅读器样式)
 
@@ -661,10 +692,11 @@ UIExampleFactory.registerStyleSheet(win)
 ### 💬 功能 11: 命令提示示例
 
 **注册代码**:
+
 ```typescript
-PromptExampleFactory.registerNormalCommandExample()
-PromptExampleFactory.registerAnonymousCommandExample(win)
-PromptExampleFactory.registerConditionalCommandExample()
+PromptExampleFactory.registerNormalCommandExample();
+PromptExampleFactory.registerAnonymousCommandExample(win);
+PromptExampleFactory.registerConditionalCommandExample();
 ```
 
 **功能**: 演示如何在Zotero中注册和使用命令系统（用于搜索栏、快速启动等）
@@ -693,16 +725,16 @@ hooks.ts: onShutdown()
 function onShutdown() {
   // 1. 注销所有注册的UI组件和事件监听器
   ztoolkit.unregisterAll();
-  
+
   // 2. 关闭插件对话框窗口（如果有）
   addon.data.dialog?.window?.close();
-  
+
   // 3. ⭐ 清理Reader注释筛选按钮
   ReaderAnnotationFilterFactory.unregisterCustomFilterButton();
-  
+
   // 4. 标记插件为非存活状态
   addon.data.alive = false;
-  
+
   // 5. 从Zotero全局命名空间删除插件实例
   delete Zotero.AnnotationFilter;
 }
@@ -713,6 +745,7 @@ function onShutdown() {
 #### 1. `ztoolkit.unregisterAll()`
 
 清理所有通过ztoolkit注册的资源:
+
 - 移除注入的CSS样式表
 - 注销快捷键监听器
 - 移除额外的UI列
@@ -733,22 +766,23 @@ static unregisterCustomFilterButton() {
     ztoolkit.log(`Cleared interval for tab ${tabID}`);
   });
   _observerIntervals.clear();
-  
+
   // 2. 清理开始时间记录
   _observerStartTimes.clear();
-  
+
   // 3. 注销Zotero Notifier监听器
   if (_notifierID) {
     Zotero.Notifier.unregisterObserver(_notifierID);
     _notifierID = null;
   }
-  
+
   // 4. 清理调试日志追踪
   _debugLogged.clear();
 }
 ```
 
 **清理效果**:
+
 - ✅ 停止所有Reader标签页的轮询检测
 - ✅ 注销标签页事件监听
 - ✅ 释放所有定时器资源
@@ -760,7 +794,7 @@ static unregisterCustomFilterButton() {
 
 ```javascript
 if (chromeHandle) {
-  chromeHandle.destruct();  // 注销Chrome URI注册
+  chromeHandle.destruct(); // 注销Chrome URI注册
   chromeHandle = null;
 }
 ```
@@ -787,7 +821,7 @@ sequenceDiagram
     Zotero->>Bootstrap: install()
     Zotero->>Bootstrap: startup()
     Bootstrap->>Hooks: onStartup()
-    
+
     %% 启动阶段
     Note over Hooks: 等待Zotero就绪 (1-3s)
     Hooks->>Hooks: initLocale()
@@ -795,43 +829,43 @@ sequenceDiagram
     Hooks->>Hooks: registerNotifier()
     Hooks->>Hooks: registerUI组件
     Hooks->>Filter: registerCustomFilterButton()
-    
+
     %% Reader注册
     Filter->>Filter: _processExistingReaderTabs()
     Note over Filter: 检查已打开的Reader (立即+3次重试)
     Filter->>Filter: _monitorReaderTabs()
     Note over Filter: 注册Notifier监听器
-    
+
     %% 主窗口加载
     Hooks->>Hooks: onMainWindowLoad()
     Note over Hooks: 显示"插件加载中"通知
     Hooks->>Hooks: 注册窗口级UI
     Note over Hooks: 显示"插件已就绪"通知
-    
+
     %% 用户打开PDF
     User->>Zotero: 打开PDF
     Zotero->>Filter: Notifier.notify("select", "tab")
     Filter->>Filter: _setupReaderObserver(tabID)
-    
+
     loop 每500ms轮询
         Filter->>Reader: 检查iframe和#selector
         Reader-->>Filter: 未就绪 / 已就绪
     end
-    
+
     Filter->>Reader: _injectButton()
     Note over Reader: TEST按钮注入成功!
-    
+
     %% 用户点击按钮
     User->>Reader: 点击TEST按钮
     Reader->>Filter: click事件
     Filter->>Zotero: 显示通知"TEST按钮已点击"
-    
+
     %% 用户关闭PDF
     User->>Zotero: 关闭PDF标签页
     Zotero->>Filter: Notifier.notify("close", "tab")
     Filter->>Filter: _cleanupObserver(tabID)
     Note over Filter: 清理定时器和资源
-    
+
     %% 卸载阶段
     User->>Zotero: 禁用插件 / 退出Zotero
     Zotero->>Bootstrap: shutdown()
@@ -896,17 +930,17 @@ sequenceDiagram
 
 ### 关键技术点
 
-| 技术                     | 用途       | 说明                          |
-| ------------------------ | ---------- | ----------------------------- |
-| **Zotero.Notifier**      | 事件监听   | 监听tab/item/file等事件       |
-| **Zotero_Tabs API**      | 标签页管理 | 访问和管理Reader标签页        |
-| **Reader._iframeWindow** | DOM访问    | 获取PDF阅读器的iframe文档     |
-| **ztoolkit**             | 工具库     | 提供UI、日志、快捷键等工具    |
-| **FTL本地化**            | 多语言     | Fluent格式的语言文件          |
-| **XUL/HTML混合**         | UI构建     | XUL界面+HTML元素              |
-| **CSS变量**              | 主题适配   | 使用Zotero的CSS变量保持一致性 |
-| **setInterval轮询**      | 状态检测   | 异步等待DOM元素就绪           |
-| **Promise.all**          | 并发等待   | 同时等待多个初始化完成        |
+| 技术                      | 用途       | 说明                          |
+| ------------------------- | ---------- | ----------------------------- |
+| **Zotero.Notifier**       | 事件监听   | 监听tab/item/file等事件       |
+| **Zotero_Tabs API**       | 标签页管理 | 访问和管理Reader标签页        |
+| **Reader.\_iframeWindow** | DOM访问    | 获取PDF阅读器的iframe文档     |
+| **ztoolkit**              | 工具库     | 提供UI、日志、快捷键等工具    |
+| **FTL本地化**             | 多语言     | Fluent格式的语言文件          |
+| **XUL/HTML混合**          | UI构建     | XUL界面+HTML元素              |
+| **CSS变量**               | 主题适配   | 使用Zotero的CSS变量保持一致性 |
+| **setInterval轮询**       | 状态检测   | 异步等待DOM元素就绪           |
+| **Promise.all**           | 并发等待   | 同时等待多个初始化完成        |
 
 ---
 
@@ -953,17 +987,18 @@ sequenceDiagram
 ### 实现方式
 
 修改 `_handleTestButtonClick()` 方法:
+
 ```typescript
 private static _handleTestButtonClick(reader: any) {
   // 获取当前Reader的所有注释
   const annotations = reader._item.getAnnotations();
-  
+
   // 应用筛选逻辑
   const filtered = annotations.filter(annotation => {
     // 你的筛选条件
     return annotation.annotationColor === "yellow";
   });
-  
+
   // 更新UI显示筛选结果
   // ... 实现筛选逻辑
 }
