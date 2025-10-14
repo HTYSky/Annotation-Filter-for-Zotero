@@ -471,8 +471,8 @@ export class ReaderAnnotationFilterFactory {
 
     const isActive = button.classList.contains("active");
     const actionText = isActive
-      ? `已启用${annotationType}筛选`
-      : `已禁用${annotationType}筛选`;
+      ? `已启用筛选：${ReaderAnnotationFilterFactory._getAnnotationTypeLabel(annotationType)}`
+      : `已禁用筛选：${ReaderAnnotationFilterFactory._getAnnotationTypeLabel(annotationType)}`;
 
     new ztoolkit.ProgressWindow(config.addonName)
       .createLine({
@@ -487,12 +487,159 @@ export class ReaderAnnotationFilterFactory {
       reader.itemID,
     );
 
-    // TODO: Implement actual filtering logic here
-    // You can access all annotations via: reader._item.getAnnotations()
-    // Filter them based on annotationType and update the display
+    // Apply filter
+    ReaderAnnotationFilterFactory._applyAnnotationFilter(reader);
   }
 
   /**
+   * Get human-readable label for annotation type
+   */
+  private static _getAnnotationTypeLabel(type: string): string {
+    const labels: { [key: string]: string } = {
+      highlight: "高亮文本",
+      underline: "下划线文本",
+      note: "笔记注释",
+      text: "文字注释",
+      area: "区域注释",
+      ink: "绘图注释",
+    };
+    return labels[type] || type;
+  }
+
+  /**
+   * Apply annotation filter based on active buttons
+   * @param reader - Reader instance
+   */
+  private static _applyAnnotationFilter(reader: any) {
+    try {
+      const doc = reader._iframeWindow?.document;
+      if (!doc) {
+        ztoolkit.log("Cannot access reader document for filtering");
+        return;
+      }
+
+      // Find filter container to get active filters
+      const filterContainer = doc.querySelector("#selector");
+      if (!filterContainer) {
+        ztoolkit.log("Filter container not found");
+        return;
+      }
+
+      // Get all active filter buttons
+      const activeButtons = filterContainer.querySelectorAll(
+        ".annotation-filter-button.active",
+      );
+      const activeTypes = Array.from(activeButtons).map(
+        (btn) => (btn as HTMLElement).dataset.annotationType,
+      );
+
+      ztoolkit.log(
+        `Active filters: ${activeTypes.length > 0 ? activeTypes.join(", ") : "none"}`,
+      );
+
+      // Find all annotation elements in the sidebar
+      const annotationElements =
+        doc.querySelectorAll(".annotation[data-sidebar-annotation-id]");
+
+      ztoolkit.log(`Found ${annotationElements.length} annotation elements`);
+
+      // DEBUG: Check first annotation to understand structure
+      if (annotationElements.length > 0) {
+        const firstElement = annotationElements[0];
+        const annotationId = firstElement.getAttribute(
+          "data-sidebar-annotation-id",
+        );
+        ztoolkit.log(`DEBUG: First annotation ID: ${annotationId}`);
+
+        // Get all annotations
+        const allAnnotations = reader._item.getAnnotations();
+        ztoolkit.log(`DEBUG: Total annotations from getAnnotations(): ${allAnnotations.length}`);
+
+        if (allAnnotations.length > 0) {
+          const firstAnn = allAnnotations[0];
+          ztoolkit.log(`DEBUG: First annotation object:`, firstAnn);
+          ztoolkit.log(`DEBUG: First annotation key: ${firstAnn.key}`);
+          ztoolkit.log(`DEBUG: First annotation type: ${firstAnn.annotationType}`);
+          ztoolkit.log(`DEBUG: Available properties:`, Object.keys(firstAnn));
+        }
+      }
+
+      // If no filters active, show all
+      if (activeTypes.length === 0) {
+        annotationElements.forEach((element: Element) => {
+          (element as HTMLElement).style.display = "";
+        });
+        ztoolkit.log("No filters active, showing all annotations");
+        return;
+      }
+
+      // Map annotation types to Zotero's annotation type string values
+      // Zotero uses string types, not numbers!
+      const typeMapping: { [key: string]: string[] } = {
+        highlight: ["highlight"],
+        note: ["note"],
+        underline: ["underline"],
+        area: ["image"],
+        ink: ["ink"],
+        text: ["text"], // Text annotations might be separate or note type
+      };
+
+      // Get active annotation type strings
+      const activeAnnotationTypes = activeTypes
+        .flatMap((type) => typeMapping[type || ""] || [])
+        .filter((v, i, arr) => arr.indexOf(v) === i); // Remove duplicates
+
+      ztoolkit.log(`Active annotation type strings: ${activeAnnotationTypes.join(", ")}`);
+
+      let visibleCount = 0;
+      let hiddenCount = 0;
+
+      // Get all annotations once
+      const allAnnotations = reader._item.getAnnotations();
+      const annotationMap = new Map(
+        allAnnotations.map((ann: any) => [ann.key, ann]),
+      );
+
+      annotationElements.forEach((element: Element) => {
+        const annotationId = element.getAttribute(
+          "data-sidebar-annotation-id",
+        );
+        if (!annotationId) {
+          ztoolkit.log(`DEBUG: Element without annotation ID found`);
+          return;
+        }
+
+        // Get annotation object from map
+        const annotation = annotationMap.get(annotationId);
+
+        if (!annotation) {
+          ztoolkit.log(`DEBUG: No annotation found for ID: ${annotationId}`);
+          // Show by default if annotation not found
+          (element as HTMLElement).style.display = "";
+          visibleCount++;
+          return;
+        }
+
+        const annotationType = (annotation as any).annotationType;
+        ztoolkit.log(`DEBUG: Annotation ${annotationId} has type: ${annotationType}`);
+
+        // Show if annotation type matches active filters
+        if (activeAnnotationTypes.includes(annotationType)) {
+          (element as HTMLElement).style.display = "";
+          visibleCount++;
+        } else {
+          (element as HTMLElement).style.display = "none";
+          hiddenCount++;
+        }
+      });
+
+      ztoolkit.log(
+        `Filter applied: ${visibleCount} visible, ${hiddenCount} hidden`,
+      );
+    } catch (error) {
+      ztoolkit.log("Error applying annotation filter:", error);
+    }
+  }  /**
    * Debug DOM structure to find annotation filter area
    * Only logs once per tab to avoid spam
    */
