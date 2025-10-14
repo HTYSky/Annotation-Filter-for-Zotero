@@ -370,8 +370,10 @@ export class ReaderAnnotationFilterFactory {
       },
     ];
 
-    // Create and insert all buttons
-    buttons.forEach((buttonConfig) => {
+    // Create and insert all buttons in reverse order
+    // (because we use insertBefore with firstChild, which inserts at the beginning)
+    // Reverse to get: highlight, underline, note, text, area, ink (left to right)
+    buttons.reverse().forEach((buttonConfig) => {
       const button = doc.createElement("button");
       button.className = `annotation-filter-button annotation-filter-${buttonConfig.type}`;
       button.title = buttonConfig.title;
