@@ -33,16 +33,16 @@
     "zotero-plugin-toolkit": "^5.1.0-beta.10"
   },
   "devDependencies": {
-    "@types/chai": "^5.2.2",
+    "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^24.7.1",
+    "@types/node": "^24.10.0",
     "@zotero-plugin/eslint-config": "^0.6.7",
     "chai": "^6.2.0",
-    "eslint": "^9.37.0",
-    "mocha": "^11.7.4",
+    "eslint": "^9.39.1",
+    "mocha": "^11.7.5",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
-    "zotero-plugin-scaffold": "^0.8.0",
+    "zotero-plugin-scaffold": "^0.8.1",
     "zotero-types": "^4.1.0-beta.3"
   },
   "prettier": {
